@@ -1,5 +1,5 @@
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import StudioLights from "./three/StudioLights";
@@ -97,22 +97,33 @@ const ThreeCanvas = () => {
       <RotatingCube />
     </Canvas>
   );
-};
-export default function App() {
-  // Creiamo un riferimento (hook) al div della maschera invece di crearlo a mano
+};export default function App() {
   const maskRef = useRef(null);
+  
+  // 1. Creiamo un riferimento "silenzioso" che parte come 'true'
+  const isFirstMove = useRef(true);
 
-  // usiamo useGSAP per gestire le animazioni in modo sicuro in React
   useGSAP(() => {
-    // Imposta lo stato iniziale
+    // 2. Partiamo con raggio 0 in modo che sia tutto invisibile all'inizio
     gsap.set(maskRef.current, { clipPath: "circle(0px at 50% 50%)" });
 
     const handleMouseMove = (e) => {
-      gsap.to(maskRef.current, {
-        clipPath: `circle(200px at ${e.clientX}px ${e.clientY}px)`,
-        duration: 0.2,
-        ease: "power2.out",
-      });
+      if (!isFirstMove.current) {
+        
+
+        // 4. Tutte le altre volte, animiamo fluidamente
+        gsap.to(maskRef.current, {
+          clipPath: `circle(200px at ${e.clientX}px ${e.clientY}px)`,
+          duration: 0.4,
+          ease: "expo.out",
+        });
+      } else {
+        // 3. Se è la prima volta, "teletrasportiamo" il cerchio istantaneamente
+        gsap.set(maskRef.current, {
+          clipPath: `circle(200px at ${e.clientX}px ${e.clientY}px)`
+        });
+        isFirstMove.current = false; // Disattiviamo l'interruttore
+      }
     };
 
     window.addEventListener("mousemove", handleMouseMove);
@@ -129,7 +140,7 @@ export default function App() {
         <h1 className="text-6xl font-bold text-gray-700">Delve into the dark</h1>
       </div>
 
-      {/* Livello Maschera (Il 3D). Lo inseriamo direttamente nel JSX! */}
+      {/* Livello Maschera (Il 3D). */}
       <div
         ref={maskRef}
         className="fixed inset-0 bg-gray-800 pointer-events-none"
